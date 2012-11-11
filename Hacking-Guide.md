@@ -34,7 +34,7 @@ das Ergebnis als IValue zurückgibt.
 
 Kontexte: TContext
 ------------------
-Kontexte sind als einzige Klasse nicht als Interface implementiert, da sie immer als genau eine verkettete Liste existiert. Ankerpunkt ist der "Constants"-Kontext, der von weiteren überlagert werden kann. Die jeweils oberste Ebene ist der Ankerpunkt. Unter Anderem können auch in Funktionen private Kontexte erstellt werden, um z.B. Parameter für Expressions verändern zu können. Dazu existiert auch die Eigenschaft `Silent`, die die "Reassigned Variable"-Meldungen unterdrückt sowie eine Funktion "Bake", welche eine statische Kopie aller Variablen des Kontexts und der übergeordneten Variablen erstellt.
+Kontexte sind als einzige Klasse nicht als Interface implementiert, da sie immer als genau eine verkettete Liste existiert. Unterste Ebene ist der "Constants"-Kontext, der von weiteren überlagert werden kann. Die jeweils oberste Ebene ist der Ankerpunkt. Unter Anderem können auch in Funktionen private Kontexte erstellt werden, um z.B. Parameter für Expressions verändern zu können. Dazu existiert auch die Eigenschaft `Silent`, die die "Reassigned Variable"-Meldungen unterdrückt sowie eine Funktion "Bake", welche eine statische Kopie aller Variablen des Kontexts und der übergeordneten Variablen erstellt.
 
     ctx:= TContext.Create(Context.System, Context);
     try
