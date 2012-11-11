@@ -32,6 +32,18 @@ alle Klassennamen die IExpression implementieren mit `TE_` an.
 IExpression definiert eine Funktion `Evaluate(Context: TContext)`, welche die Expression in einem bestimmten Kontext ausführt und
 das Ergebnis als IValue zurückgibt.
 
+Kontexte: TContext
+------------------
+Kontexte sind als einzige Klasse nicht als Interface implementiert, da sie immer als genau eine verkettete Liste existiert. Ankerpunkt ist der "Constants"-Kontext, der von weiteren überlagert werden kann. Die jeweils oberste Ebene ist der Ankerpunkt. Unter Anderem können auch in Funktionen private Kontexte erstellt werden, um z.B. Parameter für Expressions verändern zu können. Dazu existiert auch die Eigenschaft `Silent`, die die "Reassigned Variable"-Meldungen unterdrückt sowie eine Funktion "Bake", welche eine statische Kopie aller Variablen des Kontexts und der übergeordneten Variablen erstellt.
+
+    ctx:= TContext.Create(Context.System, Context);
+    try
+      ctx.Silent:= true;
+      //mit dem Kontext arbeiten, z.B. ctx.Define, expression.Evaluate(ctx) usw.
+    finally
+      FreeAndNil(ctx);
+    end;
+
 Werte: IValue
 -------------
 IValue ist ein Objekt welches ähnlich wie Variant verschiedene Datentypen enthalten kann, allerdings zugeschnitten auf die Datentypen,
@@ -75,14 +87,14 @@ Beispiel
 --------
 Eine Funktion, die nur ihren Parameter zurückgibt, könnte so aussehen:
 
-    class function TPackageFoo.test_1(Context: TContext; args: TExprList): IValue;
+    class function TPackageFoo.Test_1(Context: TContext; args: TExprList): IValue;
     begin
       Result:= args[0].Evaluate(Context);
     end;
 
 Erweitert auf das Addieren von 42:
 
-    class function TPackageFoo.test_1(Context: TContext; args: TExprList): IValue;
+    class function TPackageFoo.Test_1(Context: TContext; args: TExprList): IValue;
     var
       Num: Number;
     begin
@@ -92,7 +104,7 @@ Erweitert auf das Addieren von 42:
 
 Erweitert um das Einstellbarmachen der Zahl über eine Option `ValueToAdd`:
 
-    class function TPackageFoo.test_1_opt(Context: TContext; args: TExprList; Options: TDynamicArguments): IValue;
+    class function TPackageFoo.Test_1_opt(Context: TContext; args: TExprList; Options: TDynamicArguments): IValue;
     var
       Num, D: Number;
     begin
