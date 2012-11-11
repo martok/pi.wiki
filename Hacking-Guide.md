@@ -83,8 +83,7 @@ Damit ein Package verfügbar ist, muss es (üblicherweise im `Initialization`-Ab
       TFunctionPackage.RegisterPackage(KlassenName);
     
     
-Beispiel
---------
+### Beispiel
 Eine Funktion, die nur ihren Parameter zurückgibt, könnte so aussehen:
 
     class function TPackageFoo.Test_1(Context: TContext; args: TExprList): IValue;
