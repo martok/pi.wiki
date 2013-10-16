@@ -1,5 +1,20 @@
 _oder: Wie rechnet Pi?_
 
+Umgebung
+--------
+Um den Kernel von Pi (also Tau) verwenden zu können, muss lediglich eine Instanz von TMathSystem erstellt und eingerichtet zu werden. Dazu sind mehrere Dinge notwendig: eine Instanz von [IOutputProvider](IOutputProvider), welcher die Ausgaben erhält, der Kernel selbst sowie [Packages](Packages), welche Funktionen zur verfügung stellen.
+
+### Einfaches Beispiel
+    fOutput:= TOutputStdOut.Create;
+    MathS:= TMathSystem.Create(fOutput);
+    with MathS do begin
+      RegisterPackage(TPackageTrig.Create);
+      RegisterPackage(TPackageElementary.Create);
+      RegisterPackage(TPackageNumerical.Create);
+      // ...
+    end;
+
+
 Ablauf
 ------
 Zum Ausführen eines Befehls sind mehrere Schritte notwendig, alle passieren in TMathSystem:
@@ -19,22 +34,14 @@ Zum Ausführen eines Befehls sind mehrere Schritte notwendig, alle passieren in 
 
 Expressions: IExpression
 ------------------------
-Nach dem Parsen wird der Ausdruck in einem Baum von Ausdrücken dargestellt. Jeder Knoten besteht dabei aus:
-    
-    LHS: Linke Seite
-    RHS: Rechte Seite
-    Eigenschaften
+Nach dem Parsen wird der Ausdruck in einem Baum von Ausdrücken dargestellt. Jeder Knoten besitzt eine Liste von Argumenten, welche Unterknoten darstellen. Dazu werden weitere Interfaces implementiert, welche die konkrete Art des Knotens festlegen.
+Es existieren folgende Interfaces: ISymbolReference (Symbolische Referenzen, also Variablennamen), IFunctionCall (Funktionsaufrufe), IExpressionAtom (Atomare ausdrücke, also Werte).
 
-Implementiert ist das ganze über Interfaces, um Referenzzählung zu bekommen.
-Dieses Interface wird dann von Klassen implementiert, die in der Konstante `Expressions` definiert sind. Per Konvention fangen
-alle Klassennamen die IExpression implementieren mit `TE_` an.
+IExpression definiert eine Funktion `Evaluate(Context: TContext)`, welche die Expression in einem bestimmten Kontext ausführt und das Ergebnis als neue Expression zurückgibt. Expressions sind immer "immutable", also nicht veränderbar. Soll etwas modifiziert werden, muss eine neue Expression erzeugt werden, Unterknoten können aber dank Referenzzählung wiederverwendet werden.
 
-IExpression definiert eine Funktion `Evaluate(Context: TContext)`, welche die Expression in einem bestimmten Kontext ausführt und
-das Ergebnis als IValue zurückgibt.
-
-Kontexte: TContext
+Kontexte: IContext
 ------------------
-Kontexte sind als einzige Klasse nicht als Interface implementiert, da sie immer als genau eine verkettete Liste existiert. Unterste Ebene ist der "Constants"-Kontext, der von weiteren überlagert werden kann. Die jeweils oberste Ebene ist der Ankerpunkt. Unter Anderem können auch in Funktionen private Kontexte erstellt werden, um z.B. Parameter für Expressions verändern zu können. Dazu existiert auch die Eigenschaft `Silent`, die die "Reassigned Variable"-Meldungen unterdrückt sowie eine Funktion "Bake", welche eine statische Kopie aller Variablen des Kontexts und der übergeordneten Variablen erstellt.
+Kontexte stellen eine Umgebung für die Auswertung dar. Sie sind über das Interface IContext implementiert. Unterste Ebene ist der "Constants"-Kontext, der von weiteren überlagert werden kann. Die jeweils oberste Ebene ist der Ankerpunkt. Unter Anderem können auch in Funktionen private Kontexte erstellt werden, um z.B. Parameter für Expressions verändern zu können. Dazu existiert auch die Eigenschaft `Silent`, die die "Reassigned Variable"-Meldungen unterdrückt sowie eine Funktion "Bake", welche eine statische Kopie aller Variablen des Kontexts und der übergeordneten Variablen erstellt.
 
     ctx:= TContext.Create(Context.System, Context);
     try
@@ -62,57 +69,4 @@ Funktionen: TE_FunctionCall & TFunctionPackage
 ----------------------------------------------
 Alle Funktionen (also Ausdrücke der Form `foo(parameter)`) werden vom Parser als `TE_FunctionCall` abgelegt.
 `TE_FunctionCall` kümmert sich selbst darum, die Argumente zusammenzusuchen und die richtige Funktion im Code aufzurufen.
-Dazu sind Funktionen in sogenannten Packages organisiert.
-
-Jedes Package ist eine Klasse, die von TFunctionPackage abgeleitet ist. Der Name spielt eigentlich keine Rolle, per Konvention
-wird jedoch das Schema `TPackageXxxxx` verwendet. In späteren Versionen könnte darüber die Unterscheidung von Funktionen aus verschiedenen
-Packages erfolgen.
-Alle Funktionen (eigentlich Class Functions), die im *published*-Abschnitt dieser Klassen definiert sind, sind aufrufbar.
-Dazu müssen sie einem besonderen Namensschema folgen:
-
-    name_N      (Context: TContext; args: TExprList)
-    name_N_opt  (Context: TContext; args: TExprList; Options: TDynamicArguments)
-      name - Name, wie die Funktion aufgerufen wird. Nicht Case-Sensitiv, aber per Konvention CamelCase
-      N    - Anzahl der erwarteten Üarameter. Postive Zahl oder `N` für beliebig viele
-      opt  - Endet der Name auf `_opt`, werden alle Assignments die nach der Anzahl der erwarteten
-             Parameter kommen (also Arguments, die der Form Name=Wert entsprechen) im Options-Satz abgelegt
-         
-Damit ein Package verfügbar ist, muss es (üblicherweise im `Initialization`-Abschnitt) registriert werden:
-   
-    initialization
-      TFunctionPackage.RegisterPackage(KlassenName);
-    
-    
-### Beispiel
-Eine Funktion, die nur ihren Parameter zurückgibt, könnte so aussehen:
-
-    class function TPackageFoo.Test_1(Context: TContext; args: TExprList): IValue;
-    begin
-      Result:= args[0].Evaluate(Context);
-    end;
-
-Erweitert auf das Addieren von 42:
-
-    class function TPackageFoo.Test_1(Context: TContext; args: TExprList): IValue;
-    var
-      Num: Number;
-    begin
-      Num:= args[0].Evaluate(Context).GetNumber;
-      Result:= TValue.Create(Num + 42);
-    end;
-
-Erweitert um das Einstellbarmachen der Zahl über eine Option `ValueToAdd`:
-
-    class function TPackageFoo.Test_1_opt(Context: TContext; args: TExprList; Options: TDynamicArguments): IValue;
-    var
-      Num, D: Number;
-    begin
-      Num:= args[0].Evaluate(Context).GetNumber;
-      if Options.IsSet('ValueToAdd') then
-        D:= Options.Value['ValueToAdd'].GetNumber
-      else
-        D:= 42;
-      Result:= TValue.Create(Num + D);
-    end;
-
-
+Dazu sind Funktionen in sogenannten [Packages](Packages) organisiert.
