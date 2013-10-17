@@ -51,22 +51,35 @@ Kontexte stellen eine Umgebung für die Auswertung dar. Sie sind über das Inter
       FreeAndNil(ctx);
     end;
 
-Werte: IValue
--------------
-IValue ist ein Objekt welches ähnlich wie Variant verschiedene Datentypen enthalten kann, allerdings zugeschnitten auf die Datentypen,
-die hier benötigt werden: Undefined, String, Number, Null.
-Konvertierung passiert in passenden Get/Set-Funktionen.
+Werte: IExpressionAtom
+----------------------
+Werte werden über "atomare", also unteilbare Ausdrücke dargestellt. Das bezieht sich darauf, dass ihre Auswertung nicht vom Kontext abhängt und keine Unterknoten existieren. Mehrere abgeleitete Interfaces lassen Rückschlüsse auf den Datentyp zu:
+  * `IValueUnassigned`: nicht zugewiesen, z.B. wenn kein Rückgabewert existiert
+  * `IValueNull`: NULL-Wert
+  * `IValueNumber`: einfache Zahlen
+  * `IValueDimension`: Zahlen mit physikalischer Einheit über einer Dimensionsbasis
+  * `IValueString`: Strings
+  * `IValueList`: Listen
 
-Erweitert wird IValue durch:
-IValueList - Listen, kann auf Elemente zugreifen und hat eine Länge
-IValueObject - zeigt auf ein TObject und übernimmt dessen Speicherverwaltung
-IStringConvertible - alles, was sich selbst als String formatieren kann. StringForm für den ?-Operator und die Liste, OutputForm für Ausgabe im Logfenster
+Weitere [Packages](Packages) können zusätzliche, domainspezifische Datentypen definieren; so stellt z.B. das Graphing-Package seine Plots als IPlotObject dar.
 
-Rückgabewerte sind immer vom Typ IValue, auch wenn das Objekt ggf. weitere Interfaces implementiert.
+Es existieren mehrere Typen von Listen: Bereiche, die durch Anfang, Ende und Schrittweite abgebildet werden und direkt keine Daten speichern  und normale Listen, die weitere Ausdrücke enthalten (und deswegen genau genommen keine Atome sind).
 
+Zur Darstellung in der Ausgabe implementieren Ausdrücke zusätzlich IStringConvertible. Die Funktion AsString bekommt das gewünschte Format übergeben:
+  * `STR_FORMAT_INPUT`: Formatierung wie in der Eingabe
+  * `STR_FORMAT_OUTPUT`: Formatierung für Ausgabe in kompakter Form (z.B. `a=3+4`)
+  * `STR_FORMAT_INPUT_EXPANDED`: Ausgabe in Langform (z.B. `_assign(a, _plus(3,4))`)
 
 Funktionen: TE_FunctionCall & TFunctionPackage
 ----------------------------------------------
-Alle Funktionen (also Ausdrücke der Form `foo(parameter)`) werden vom Parser als `TE_FunctionCall` abgelegt.
-`TE_FunctionCall` kümmert sich selbst darum, die Argumente zusammenzusuchen und die richtige Funktion im Code aufzurufen.
-Dazu sind Funktionen in sogenannten [Packages](Packages) organisiert.
+Funktionen in sogenannten [Packages](Packages) organisiert.
+
+(Infix)Operatoren werden vom Parser in Funktionsaufrufe übersetzt. Per Konvention beginnen Funktionen, die einen Operator implementieren, mit einem Unterstrich (`_plus()`).
+Operatoren können mit der Funktion `RegisterAsInfix` des Kernels zur Laufzeit definiert werden. Möchte ein Package Operatoren zur Verfügung stellen, kann es diese in einer Funktion OnImport des Packages registrieren. Es werden 5 Parameter übergeben: der Operator, ein Präzedenzwert größer 0 (höchste Präzedenz), Optionen sowie Packageinstanz und Funktionsname der Implementation.
+Optionen sind an Mathematica angelehnt:
+  * ooUnary: Operator ist unär, hat also keine linke Seite
+  * ooUnparsed: Operator wird vom Parser nicht umgesetzt, wird aber als Token verarbeitet
+  * ooFlat: Operator ist assoziativ und sammelt die Baumstruktur ein `_mult(1,_mult(2,3))` wird zusammengefasst zu `_mult(1,2,3)`
+  * ooUnpackInArguments: Funktion wird aufgelöst und ihre Argumente zu dieser verschoben, wenn sie das einzige Argument einer anderen Funktion ist: `_mult(_comma(1,2,3))` wird `_mult(1,2,3)`
+  * ooHoldPackedArguments: Unterdrückt explizit ooUnpackedInArguments seiner Argumente
+
