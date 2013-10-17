@@ -1,1 +1,1 @@
-Welcome to the pi wiki!
+  * [Hacking Guide](Hacking-Guide)
