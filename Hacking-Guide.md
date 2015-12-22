@@ -80,6 +80,7 @@ Optionen sind an Mathematica angelehnt:
   * ooUnary: Operator ist unär, hat also keine linke Seite
   * ooUnparsed: Operator wird vom Parser nicht umgesetzt, wird aber als Token verarbeitet
   * ooFlat: Operator ist assoziativ und sammelt die Baumstruktur ein `_mult(1,_mult(2,3))` wird zusammengefasst zu `_mult(1,2,3)`
+  * ooFlatAssociative: Operator ist auch distributiv, Klammern werden beim ooFlat-Auswerten aufgelöst
   * ooUnpackInArguments: Funktion wird aufgelöst und ihre Argumente zu dieser verschoben, wenn sie das einzige Argument einer anderen Funktion ist: `_mult(_comma(1,2,3))` wird `_mult(1,2,3)`
   * ooHoldPackedArguments: Unterdrückt explizit ooUnpackedInArguments seiner Argumente
-
+  * ooEndsStatement: Kann am Ende eines Ausdrucks stehen, also keine rechte Seite haben (nicht das Gleiche wie ein Postfix)
