@@ -65,10 +65,12 @@ Weitere [Packages](Packages) können zusätzliche, domainspezifische Datentypen 
 
 Es existieren mehrere Typen von Listen: Bereiche, die durch Anfang, Ende und Schrittweite abgebildet werden und direkt keine Daten speichern  und normale Listen, die weitere Ausdrücke enthalten (und deswegen genau genommen keine Atome sind).
 
-Zur Darstellung in der Ausgabe implementieren Ausdrücke zusätzlich IStringConvertible. Die Funktion AsString bekommt das gewünschte Format übergeben:
-  * `STR_FORMAT_INPUT`: Formatierung wie in der Eingabe
-  * `STR_FORMAT_OUTPUT`: Formatierung für Ausgabe in kompakter Form (z.B. `a=3+4`)
-  * `STR_FORMAT_INPUT_EXPANDED`: Ausgabe in Langform (z.B. `_assign(a, _plus(3,4))`)
+Zur Darstellung in der Ausgabe implementieren Ausdrücke die Funktion AsString, welche das gewünschte Format übergeben bekommt:
+  * `STR_FORM_STANDARD`: Ausgabeformat, z.B. für interaktive Konsole
+  * `STR_FORM_INPUT`: Formatierung wie Eingabe (z.B. `a=3+4`)
+  * `STR_FORM_FULL`: Volle Eingabe, Operatoren durch Funktionen ersetzt (z.B. `_assign(a,_plus(3,4)`)
+  * `STR_FORM_DUMP`: Kontenname (z.B. `_plus()`)
+  * `STR_FORM_TYPEOF`: Kontentyp (z.B. `Call`, `ValueInteger` etc.)
 
 Funktionen: TE_FunctionCall & TFunctionPackage
 ----------------------------------------------
