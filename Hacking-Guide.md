@@ -71,6 +71,7 @@ Zur Darstellung in der Ausgabe implementieren Ausdrücke die Funktion AsString, 
   * `STR_FORM_FULL`: Volle Eingabe, Operatoren durch Funktionen ersetzt (z.B. `_assign(a,_plus(3,4)`)
   * `STR_FORM_DUMP`: Kontenname (z.B. `_plus()`)
   * `STR_FORM_TYPEOF`: Kontentyp (z.B. `Call`, `ValueInteger` etc.)
+  * `STR_FORM_EXPORT`: Ausgabe für Export in Textbasierte Formate. Meistens identisch Input, außer Escapezeichen (z.B. `42.2E5`, `Ein String` etc.)
 
 Funktionen: TE_FunctionCall & TFunctionPackage
 ----------------------------------------------
